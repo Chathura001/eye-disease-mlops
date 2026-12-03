@@ -1,0 +1,27 @@
+name: Deploy Eye Disease App to Cloud VM
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH to Cloud VM
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          script: |
+            if [ ! -d "eye-disease-mlops" ]; then
+              git clone https://github.com/${{ github.repository }}.git
+            fi
+            cd eye-disease-mlops
+            git pull origin main
+            docker stop eye-disease-container || true
+            docker rm eye-disease-container || true
+            docker build -t eye-disease-app:latest .
+            docker run -d --name eye-disease-container -p 8501:8501 --restart unless-stopped eye-disease-app:latest
